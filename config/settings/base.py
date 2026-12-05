@@ -137,3 +137,15 @@ LOGGING = {
     },
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
 }
+
+# --- API docs (OpenAPI) ---
+API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=False)  # Swagger UI only; off in prod
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Vajeh API",
+    "DESCRIPTION": "REST API for the Vajeh semantic word game.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": "/api/v1",
+    "COMPONENT_SPLIT_REQUEST": True,
+}
