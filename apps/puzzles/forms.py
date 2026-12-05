@@ -1,0 +1,34 @@
+from django import forms
+
+from apps.core.exceptions import InvalidWordFormat
+from apps.words.normalization import normalize_and_validate
+from apps.words.services import is_word_blocked
+
+
+class PuzzleAdminForm(forms.ModelForm):
+    """The admin types the word; the Word row is resolved in the admin's save_model."""
+
+    word_text = forms.CharField(
+        label="Word",
+        max_length=60,
+        help_text=(
+            "A single English word, 2-30 letters (a-z). "
+            "It is added to the dictionary if it does not exist yet."
+        ),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "word_text" in self.fields and self.instance.pk and self.instance.word_id:
+            self.fields["word_text"].initial = self.instance.word.text
+
+    def clean_word_text(self) -> str:
+        try:
+            text = normalize_and_validate(self.cleaned_data["word_text"])
+        except InvalidWordFormat as exc:
+            raise forms.ValidationError(
+                "Enter a single English word: 2-30 letters, a-z only."
+            ) from exc
+        if is_word_blocked(text):
+            raise forms.ValidationError("This word is blocked and cannot be a puzzle target.")
+        return text
