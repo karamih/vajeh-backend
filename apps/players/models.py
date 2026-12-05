@@ -98,7 +98,13 @@ class PlayerBadge(models.Model):
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="player_badges")
     badge = models.ForeignKey(Badge, on_delete=models.CASCADE, related_name="player_badges")
     earned_at = models.DateTimeField(default=timezone.now)
-    # `session` (FK to game.GameSession) is added in a later migration, after game exists.
+    session = models.ForeignKey(
+        "game.GameSession",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="awarded_badges",
+    )
 
     class Meta:
         constraints = [
