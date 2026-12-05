@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+staticfiles/
+media/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+tools/embedding_builder/data/
+tools/embedding_builder/out/
+.DS_Store
