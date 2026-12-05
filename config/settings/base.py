@@ -1,3 +1,4 @@
+import datetime
 from pathlib import Path
 
 import environ
@@ -36,6 +37,7 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
+    "apps.core.middleware.RequestIDMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -86,3 +88,52 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Vajeh application settings ---
+SITE_URL = env("SITE_URL", default="http://localhost:3000")
+ADMIN_URL = env("ADMIN_URL", default="admin/").strip("/") + "/"
+GUEST_STAGE_LIMIT = env.int("GUEST_STAGE_LIMIT", default=3)
+DAILY_EPOCH_DATE = datetime.date.fromisoformat(env("DAILY_EPOCH_DATE", default="2026-01-01"))
+EMBEDDER_CLASS = env(
+    "EMBEDDER_CLASS",
+    default="apps.embeddings.providers.local_sbert.LocalSbertEmbedder",
+)
+EMBEDDING_MODEL_KEY = env("EMBEDDING_MODEL_KEY", default="minilm-l6-v2")
+EMBEDDING_DIM = env.int("EMBEDDING_DIM", default=384)
+ADS_ENABLED = env.bool("ADS_ENABLED", default=False)
+IP_HASH_SALT = env("IP_HASH_SALT", default="dev-insecure-salt")
+
+# --- Django REST framework ---
+REST_FRAMEWORK = {
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPagination",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "apps.core.handlers.api_exception_handler",
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "120/min",
+        "guess": "90/min",
+        "hint": "30/min",
+        "bootstrap": "20/hour",
+        "auth_start": "20/hour",
+    },
+}
+
+# --- Logging (JSON to stdout, with request id) ---
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"request_id": {"()": "apps.core.jsonlog.RequestIdFilter"}},
+    "formatters": {"json": {"()": "apps.core.jsonlog.JsonFormatter"}},
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["request_id"],
+            "formatter": "json",
+        }
+    },
+    "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
+}
