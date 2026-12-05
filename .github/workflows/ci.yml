@@ -8,6 +8,22 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: vajeh
+          POSTGRES_PASSWORD: vajeh
+          POSTGRES_DB: vajeh
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vajeh -d vajeh"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://vajeh:vajeh@localhost:5432/vajeh
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -17,4 +33,5 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run pytest -q
