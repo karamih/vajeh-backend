@@ -18,7 +18,22 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
+    "rest_framework",
+    "drf_spectacular",
+    "apps.core",
+    "apps.accounts",
+    "apps.players",
+    "apps.words",
+    "apps.embeddings",
+    "apps.ranking",
+    "apps.puzzles",
+    "apps.game",
+    "apps.gamification",
+    "apps.analytics",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
