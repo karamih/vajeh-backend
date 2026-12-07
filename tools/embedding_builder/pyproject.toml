@@ -1,0 +1,24 @@
+[project]
+name = "vajeh-embedding-builder"
+version = "0.1.0"
+description = "Offline tools that build the Vajeh reference dictionary (not part of the production image)"
+requires-python = ">=3.11,<3.16"
+dependencies = [
+    "numpy>=2.0",
+    "sentence-transformers>=3.0",
+    "torch>=2.8",
+    "tqdm>=4.66",
+    "wordfreq>=3.1",
+]
+
+[tool.uv]
+package = false
+
+# CPU-only torch (the default index ships CUDA builds that are several GB).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
