@@ -152,3 +152,17 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": "/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
 }
+
+# --- Embeddings ---
+EMBEDDING_MODEL_ID = env("EMBEDDING_MODEL_ID", default="sentence-transformers/all-MiniLM-L6-v2")
+EMBEDDING_BATCH_SIZE = env.int("EMBEDDING_BATCH_SIZE", default=64)
+HF_TOKEN = env("HF_TOKEN", default="")
+# Verify against Hugging Face's current Inference docs before enabling this provider.
+HF_INFERENCE_URL = env(
+    "HF_INFERENCE_URL",
+    default=(
+        "https://router.huggingface.co/hf-inference/models/"
+        "sentence-transformers/all-MiniLM-L6-v2/pipeline/feature-extraction"
+    ),
+)
+HF_TIMEOUT_S = env.float("HF_TIMEOUT_S", default=10.0)

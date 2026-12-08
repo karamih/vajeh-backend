@@ -65,6 +65,13 @@ class EmbeddingUnavailable(DomainError):
     message = "Word service is temporarily unavailable"
 
 
+class EmbeddingModelMismatch(EmbeddingUnavailable):
+    """Embedder, settings and active dictionary disagree
+    about the model (vector-space invariant)."""
+
+    message = "Word service is misconfigured"
+
+
 class IndexStale(DomainError):
     code = "index_stale"
     http_status = 503
