@@ -1,0 +1,3 @@
+# Vajeh blocklist: one lowercase word per line. Text after # is a comment.
+# Listed words are removed from BOTH word lists (they behave as "word not found").
+# After editing, re-run prepare_wordlist.py and rebuild the dictionary.
