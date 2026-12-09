@@ -12,6 +12,16 @@ def _fresh_embedder_registry():
     registry.reset_embedder()
 
 
+@pytest.fixture(autouse=True)
+def _clear_ranking_cache():
+    """Loaded target indexes are cached per process; never let one test see another's."""
+    from apps.ranking import service
+
+    service.clear_index_cache()
+    yield
+    service.clear_index_cache()
+
+
 @pytest.fixture
 def fake_embedder():
     """The FakeEmbedder singleton the app will use; inspect `.calls` to count provider calls."""
