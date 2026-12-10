@@ -1,0 +1,17 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block after_field_sets %}
+<fieldset class="module aligned" id="neighbor-preview" data-url="{{ neighbors_url }}">
+  <h2>Neighbor preview</h2>
+  <div class="form-row">
+    <button type="button" class="button">Show the 30 nearest words</button>
+    <div class="help">
+      Difficulty check: the closest dictionary words to the typed word, with the rank each
+      would have. A word that is not saved yet must be saved (unapproved) first.
+    </div>
+    <div class="neighbor-preview-output"></div>
+  </div>
+</fieldset>
+<script src="{% static 'puzzles/neighbor_preview.js' %}" defer></script>
+{% endblock %}

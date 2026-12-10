@@ -166,3 +166,7 @@ HF_INFERENCE_URL = env(
     ),
 )
 HF_TIMEOUT_S = env.float("HF_TIMEOUT_S", default=10.0)
+
+# --- Admin ---
+# Max puzzles per bulk-add submission / bulk action (activation costs about 1 s each).
+ADMIN_BULK_LIMIT = env.int("ADMIN_BULK_LIMIT", default=30)
