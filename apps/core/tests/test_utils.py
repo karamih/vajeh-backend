@@ -1,6 +1,13 @@
 from datetime import UTC
 
-from apps.core.utils import describe_exception, hash_ip, now, truncate_user_agent, utc_today
+from apps.core.utils import (
+    client_ip,
+    describe_exception,
+    hash_ip,
+    now,
+    truncate_user_agent,
+    utc_today,
+)
 
 
 def test_hash_ip_is_deterministic_64_hex(settings):
@@ -48,3 +55,14 @@ def test_describe_exception_is_truncated():
 
 def test_utc_today_is_the_utc_date():
     assert utc_today() == now().astimezone(UTC).date()
+
+
+def test_client_ip_uses_the_connecting_address_by_default(rf):
+    request = rf.get("/", REMOTE_ADDR="198.51.100.9", HTTP_X_FORWARDED_FOR="1.2.3.4")
+    assert client_ip(request) == "198.51.100.9"
+
+
+def test_client_ip_behind_one_proxy_uses_the_address_the_proxy_saw(rf, settings):
+    settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "NUM_PROXIES": 1}
+    request = rf.get("/", REMOTE_ADDR="10.0.0.2", HTTP_X_FORWARDED_FOR="6.6.6.6, 203.0.113.7")
+    assert client_ip(request) == "203.0.113.7"  # an injected leading entry is ignored

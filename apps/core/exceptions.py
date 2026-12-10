@@ -76,3 +76,17 @@ class IndexStale(DomainError):
     code = "index_stale"
     http_status = 503
     message = "Puzzle data is being updated"
+
+
+class ResourceNotFound(DomainError):
+    code = "not_found"
+    http_status = 404
+    message = "Not found"
+
+
+class InvalidRequest(DomainError):
+    """A request that is well-formed JSON but not allowed in the current state."""
+
+    code = "validation_error"
+    http_status = 400
+    message = "Invalid request"

@@ -6,4 +6,10 @@ urlpatterns = [
     path("daily/today/", views.DailyTodayView.as_view(), name="daily-today"),
     path("stages/progress/", views.StageProgressView.as_view(), name="stages-progress"),
     path("stages/", views.StageListView.as_view(), name="stages-list"),
+    path("game/sessions/", views.SessionStartView.as_view(), name="sessions-start"),
+    path(
+        "game/sessions/<uuid:session_id>/",
+        views.SessionDetailView.as_view(),
+        name="sessions-detail",
+    ),
 ]

@@ -8,9 +8,13 @@ from apps.game.pagination import StagePagination
 from apps.game.progress import daily_session_summary, stage_list_items, stage_progress
 from apps.game.serializers import (
     DailyTodaySerializer,
+    SessionStartSerializer,
+    SessionStateSerializer,
     StageListItemSerializer,
     StageProgressSerializer,
 )
+from apps.game.services import client_info, get_owned_session, start_or_resume_session
+from apps.game.state import session_state
 from apps.players.api import PlayerAPIView
 from apps.players.authentication import PlayerAuthentication
 from apps.players.permissions import HasPlayer
@@ -70,3 +74,25 @@ class StageListView(generics.ListAPIView):
         page = self.paginate_queryset(self.get_queryset())
         items = stage_list_items(request.player, page)
         return self.get_paginated_response(self.get_serializer(items, many=True).data)
+
+
+class SessionStartView(PlayerAPIView):
+    @extend_schema(
+        operation_id="game_sessions_start",
+        request=SessionStartSerializer,
+        responses={200: SessionStateSerializer},
+    )
+    def post(self, request):
+        serializer = SessionStartSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        session = start_or_resume_session(
+            request.player, client=client_info(request), **serializer.validated_data
+        )
+        return Response(SessionStateSerializer(session_state(session)).data)
+
+
+class SessionDetailView(PlayerAPIView):
+    @extend_schema(operation_id="game_sessions_retrieve", responses={200: SessionStateSerializer})
+    def get(self, request, session_id):
+        session = get_owned_session(request.player, session_id)
+        return Response(SessionStateSerializer(session_state(session)).data)

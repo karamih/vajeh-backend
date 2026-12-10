@@ -7,6 +7,7 @@ from apps.game.access import (
     STATE_LOCKED,
     STATE_UNLOCKED,
 )
+from apps.game.models import GameSession
 
 
 class DailySessionSerializer(serializers.Serializer):
@@ -42,3 +43,49 @@ class StageListItemSerializer(serializers.Serializer):
     )
     stars = serializers.IntegerField(allow_null=True)
     best_guess_count = serializers.IntegerField(allow_null=True)
+
+
+class SessionStartSerializer(serializers.Serializer):
+    mode = serializers.ChoiceField(choices=GameSession.Mode.choices)
+    stage_number = serializers.IntegerField(min_value=1, required=False)
+    new_attempt = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs):
+        if attrs["mode"] == GameSession.Mode.STAGE and "stage_number" not in attrs:
+            raise serializers.ValidationError(
+                {"stage_number": ["This field is required when mode is 'stage'."]}
+            )
+        if attrs["mode"] == GameSession.Mode.DAILY:
+            if "stage_number" in attrs:
+                raise serializers.ValidationError(
+                    {"stage_number": ["Not allowed when mode is 'daily'."]}
+                )
+            if attrs.get("new_attempt"):
+                raise serializers.ValidationError(
+                    {"new_attempt": ["A daily challenge has a single attempt."]}
+                )
+        return attrs
+
+
+class SessionGuessSerializer(serializers.Serializer):
+    word = serializers.CharField()
+    rank = serializers.IntegerField()
+    proximity = serializers.FloatField()
+    source = serializers.ChoiceField(choices=["guess", "hint"])
+    index = serializers.IntegerField()
+    is_win = serializers.BooleanField()
+
+
+class SessionStateSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    mode = serializers.ChoiceField(choices=["daily", "stage"])
+    stage_number = serializers.IntegerField(allow_null=True)
+    status = serializers.ChoiceField(choices=["in_progress", "won", "gave_up", "abandoned"])
+    started_at = serializers.DateTimeField()
+    guess_count = serializers.IntegerField()
+    hint_count = serializers.IntegerField()
+    best_rank = serializers.IntegerField(allow_null=True)
+    ref_count = serializers.IntegerField()
+    guesses = SessionGuessSerializer(many=True)
+    # Present only once the session was won or given up. Not allow_null: absent otherwise.
+    target_word = serializers.CharField(required=False)

@@ -1,4 +1,11 @@
+from dataclasses import dataclass
+from datetime import date
+
 from apps.game.models import GameSession
+from apps.puzzles.models import DailyChallenge, PipelineStatus, StageLevel
+from apps.puzzles.tests.helpers import make_playable_daily
+from apps.ranking.builder import build_target_index
+from apps.ranking.tests.helpers import ReferenceSet, make_reference_set
 
 
 def add_sessions(
@@ -28,3 +35,34 @@ def add_sessions(
             for stage in stages
         ]
     )
+
+
+@dataclass
+class World:
+    """A playable game: a reference dictionary and stages whose targets have indexes."""
+
+    ref: ReferenceSet
+    stages: list[StageLevel]
+
+
+def build_world(stage_count: int = 5, ref_size: int = 40) -> World:
+    """Reference set plus approved, built stages 1..stage_count. Stage k's target is ref word
+    k-1 (words sit on a line, so ranks are known: word j has rank j + 1 for target 0)."""
+    ref = make_reference_set(ref_size)
+    stages = []
+    for number, word in enumerate(ref.words[:stage_count], start=1):
+        stages.append(
+            StageLevel.objects.create(
+                word=word, number=number, is_approved=True, pipeline_status=PipelineStatus.READY
+            )
+        )
+        build_target_index(word)
+    return World(ref=ref, stages=stages)
+
+
+def add_daily(world: World, day: date, k: int = 10) -> DailyChallenge:
+    """An approved, built daily challenge whose target is reference word k."""
+    word = world.ref.words[k]
+    challenge = make_playable_daily(day, word=word)
+    build_target_index(word)
+    return challenge

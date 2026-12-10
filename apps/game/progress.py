@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.db.models import Max, Min
 
-from apps.game.access import stage_access
+from apps.game.access import StageAccess, stage_access
 from apps.game.models import GameSession
 from apps.puzzles.models import DailyChallenge, PipelineStatus
 from apps.puzzles.services import playable_stages
@@ -118,3 +118,23 @@ def daily_session_summary(player, challenge: DailyChallenge) -> dict | None:
         "best_rank": session.best_rank,
         "stars": session.stars,
     }
+
+
+def stage_access_for(player, number: int) -> StageAccess:
+    """Where a single stage stands for a player (same rules as the stage list)."""
+    previous = (
+        playable_stages()
+        .filter(number__lt=number)
+        .order_by("-number")
+        .values_list("number", flat=True)
+        .first()
+    )
+    wanted = [number] if previous is None else [number, previous]
+    results = won_stage_results(player, wanted)
+    return stage_access(
+        won=number in results,
+        previous_won=previous is None or previous in results,
+        is_guest=player.is_guest,
+        number=number,
+        guest_limit=settings.GUEST_STAGE_LIMIT,
+    )

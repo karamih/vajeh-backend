@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from django.conf import settings
 from django.utils import timezone
+from rest_framework.throttling import BaseThrottle
 
 
 def now() -> datetime:
@@ -31,3 +32,8 @@ def describe_exception(exc: BaseException, limit: int = 2000) -> str:
 def utc_today():
     """Today's date in UTC (the game day for everybody)."""
     return now().astimezone(UTC).date()
+
+
+def client_ip(request) -> str:
+    """Client IP, honouring REST_FRAMEWORK['NUM_PROXIES'] (so it is the real client behind nginx)."""
+    return BaseThrottle().get_ident(request) or ""

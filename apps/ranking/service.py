@@ -127,3 +127,9 @@ def neighbor_words(index: LoadedIndex, n: int) -> list[str]:
     ids = neighbor_word_ids(index, n)
     texts = dict(Word.objects.filter(pk__in=ids).values_list("pk", "text"))
     return [texts[word_id] for word_id in ids]
+
+
+def index_ref_count(word_id: int) -> int:
+    """Entries in the target's index (the dictionary size), or 0 when it has none yet."""
+    count = TargetIndex.objects.filter(word_id=word_id).values_list("ref_count", flat=True).first()
+    return count or 0
