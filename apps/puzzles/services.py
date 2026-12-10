@@ -1,12 +1,14 @@
 import logging
 import time
 from dataclasses import dataclass
+from datetime import date
 
 from django.db import connection, transaction
 from django.db.models import Max
 from django.utils import timezone
 
-from apps.core.utils import describe_exception
+from apps.core.exceptions import DailyUnavailable
+from apps.core.utils import describe_exception, utc_today
 from apps.embeddings.service import embed_words
 from apps.puzzles.exceptions import PuzzleActivationError
 from apps.puzzles.models import DailyChallenge, PipelineStatus, StageLevel
@@ -132,3 +134,31 @@ def _mark_failed(puzzle: Puzzle, message: str, original_number: int | None) -> N
             "updated_at",
         ]
     )
+
+
+def playable_dailies():
+    """Daily challenges a player may be given: approved and fully built."""
+    return DailyChallenge.objects.filter(is_approved=True, pipeline_status=PipelineStatus.READY)
+
+
+def playable_stages():
+    """Numbered stages a player may play, in order: approved and fully built."""
+    return StageLevel.objects.filter(
+        is_approved=True, pipeline_status=PipelineStatus.READY, number__isnull=False
+    ).order_by("number")
+
+
+def get_today_daily(today: date | None = None) -> tuple[DailyChallenge, bool]:
+    """(challenge, is_fallback) for the UTC day (01-PRODUCT-SPEC section 3.1).
+
+    Without a playable challenge for today, the most recent earlier one is repeated
+    (is_fallback=True). Raises DailyUnavailable when there is nothing to show.
+    """
+    today = today or utc_today()
+    exact = playable_dailies().filter(date=today).first()
+    if exact is not None:
+        return exact, False
+    previous = playable_dailies().filter(date__lt=today).order_by("-date").first()
+    if previous is not None:
+        return previous, True
+    raise DailyUnavailable()

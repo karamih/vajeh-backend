@@ -1,0 +1,72 @@
+from django.conf import settings
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import generics
+from rest_framework.response import Response
+
+from apps.game.pagination import StagePagination
+from apps.game.progress import daily_session_summary, stage_list_items, stage_progress
+from apps.game.serializers import (
+    DailyTodaySerializer,
+    StageListItemSerializer,
+    StageProgressSerializer,
+)
+from apps.players.api import PlayerAPIView
+from apps.players.authentication import PlayerAuthentication
+from apps.players.permissions import HasPlayer
+from apps.puzzles.services import get_today_daily, playable_stages
+
+
+class DailyTodayView(PlayerAPIView):
+    @extend_schema(operation_id="daily_today", responses={200: DailyTodaySerializer})
+    def get(self, request):
+        challenge, is_fallback = get_today_daily()
+        body = {
+            "challenge_id": challenge.pk,
+            "number": challenge.number,
+            "date": challenge.date,
+            "is_fallback": is_fallback,
+            "session": daily_session_summary(request.player, challenge),
+        }
+        return Response(DailyTodaySerializer(body).data)
+
+
+class StageProgressView(PlayerAPIView):
+    @extend_schema(operation_id="stages_progress", responses={200: StageProgressSerializer})
+    def get(self, request):
+        progress = stage_progress(request.player)
+        body = {
+            "total": progress.total,
+            "completed": progress.completed,
+            "highest_unlocked": progress.highest_unlocked,
+            "total_stars": progress.total_stars,
+            "guest_limit": settings.GUEST_STAGE_LIMIT,
+            "is_guest": request.player.is_guest,
+        }
+        return Response(StageProgressSerializer(body).data)
+
+
+class StageListView(generics.ListAPIView):
+    authentication_classes = [PlayerAuthentication]
+    permission_classes = [HasPlayer]
+    pagination_class = StagePagination
+    serializer_class = StageListItemSerializer
+
+    def get_queryset(self):
+        return playable_stages().only("id", "number")
+
+    @extend_schema(
+        operation_id="stages_list",
+        parameters=[
+            OpenApiParameter(
+                "around",
+                OpenApiTypes.INT,
+                OpenApiParameter.QUERY,
+                description="Return the page that contains this stage number (overrides `page`).",
+            )
+        ],
+    )
+    def list(self, request, *args, **kwargs):
+        page = self.paginate_queryset(self.get_queryset())
+        items = stage_list_items(request.player, page)
+        return self.get_paginated_response(self.get_serializer(items, many=True).data)
