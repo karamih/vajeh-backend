@@ -17,3 +17,12 @@ def hash_ip(ip: str) -> str:
 
 def truncate_user_agent(user_agent: str | None, max_length: int = 200) -> str:
     return (user_agent or "")[:max_length]
+
+
+def describe_exception(exc: BaseException, limit: int = 2000) -> str:
+    """One-line description for stored error fields: type, message and the direct cause."""
+    text = f"{type(exc).__name__}: {exc}"
+    cause = exc.__cause__
+    if cause is not None:
+        text += f" (caused by {type(cause).__name__}: {cause})"
+    return text[:limit]
