@@ -1,6 +1,6 @@
 from datetime import UTC
 
-from apps.core.utils import describe_exception, hash_ip, now, truncate_user_agent
+from apps.core.utils import describe_exception, hash_ip, now, truncate_user_agent, utc_today
 
 
 def test_hash_ip_is_deterministic_64_hex(settings):
@@ -44,3 +44,7 @@ def test_describe_exception_includes_the_cause():
 
 def test_describe_exception_is_truncated():
     assert len(describe_exception(RuntimeError("x" * 5000))) == 2000
+
+
+def test_utc_today_is_the_utc_date():
+    assert utc_today() == now().astimezone(UTC).date()

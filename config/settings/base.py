@@ -115,6 +115,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPagination",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.handlers.api_exception_handler",
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=0),
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
         "anon": "120/min",
@@ -170,3 +171,8 @@ HF_TIMEOUT_S = env.float("HF_TIMEOUT_S", default=10.0)
 # --- Admin ---
 # Max puzzles per bulk-add submission / bulk action (activation costs about 1 s each).
 ADMIN_BULK_LIMIT = env.int("ADMIN_BULK_LIMIT", default=30)
+
+# --- Guest identity ---
+GUEST_COOKIE_NAME = "vajeh_guest"
+GUEST_COOKIE_MAX_AGE = 400 * 24 * 60 * 60  # 400 days: the most browsers allow
+GUEST_COOKIE_SECURE = env.bool("GUEST_COOKIE_SECURE", default=False)

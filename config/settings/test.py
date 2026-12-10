@@ -11,3 +11,15 @@ EMBEDDER_CLASS = "apps.embeddings.providers.fake.FakeEmbedder"
 EMBEDDING_MODEL_KEY = "fake-v1"
 EMBEDDING_DIM = 384
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+# Generous rates so ordinary tests never hit a limit; throttle tests lower them explicitly.
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,  # noqa: F405
+    "DEFAULT_THROTTLE_RATES": {
+        **REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],  # noqa: F405
+        "anon": "100000/min",
+        "guess": "100000/min",
+        "hint": "100000/min",
+        "bootstrap": "100000/hour",
+        "auth_start": "100000/hour",
+    },
+}

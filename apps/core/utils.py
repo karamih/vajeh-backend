@@ -1,5 +1,5 @@
 import hashlib
-from datetime import datetime
+from datetime import UTC, datetime
 
 from django.conf import settings
 from django.utils import timezone
@@ -26,3 +26,8 @@ def describe_exception(exc: BaseException, limit: int = 2000) -> str:
     if cause is not None:
         text += f" (caused by {type(cause).__name__}: {cause})"
     return text[:limit]
+
+
+def utc_today():
+    """Today's date in UTC (the game day for everybody)."""
+    return now().astimezone(UTC).date()

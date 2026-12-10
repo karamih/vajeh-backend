@@ -40,3 +40,13 @@ def staff_client(client, superuser):
     """Django test client logged in as a superuser (for admin tests)."""
     client.force_login(superuser)
     return client
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """Throttle counters live in the cache: never let one test's requests count in another."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()

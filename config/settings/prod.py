@@ -25,3 +25,7 @@ X_FRAME_OPTIONS = "DENY"
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])  # noqa: F405
 IP_HASH_SALT = env("IP_HASH_SALT")  # noqa: F405  (required in production, no default)
+
+GUEST_COOKIE_SECURE = True
+# nginx is the only proxy in front of the app: read the client IP from X-Forwarded-For.
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": env.int("NUM_PROXIES", default=1)}  # noqa: F405
