@@ -1,7 +1,10 @@
 import os
 
 os.environ.setdefault("SECRET_KEY", "test-insecure-key")
-
+os.environ.setdefault("GOOGLE_CLIENT_ID", "test-google-id")
+os.environ.setdefault("GOOGLE_CLIENT_SECRET", "test-google-secret")
+os.environ.setdefault("MICROSOFT_CLIENT_ID", "test-microsoft-id")
+os.environ.setdefault("MICROSOFT_CLIENT_SECRET", "test-microsoft-secret")
 from .base import *  # noqa: E402,F401,F403
 
 DEBUG = False

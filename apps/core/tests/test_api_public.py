@@ -32,7 +32,7 @@ def test_config_payload(client):
     assert response.json() == {
         "guest_stage_limit": 3,
         "ads_enabled": False,
-        "oauth_providers": [],
+        "oauth_providers": ["google", "microsoft"],
         "ref_word_count": 0,
         "daily_epoch": "2026-01-01",
         "star_rules": {

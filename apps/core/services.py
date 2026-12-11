@@ -1,6 +1,7 @@
 import logging
 
 from django.apps import apps
+from django.conf import settings
 from django.db import connection
 
 logger = logging.getLogger(__name__)
@@ -28,5 +29,5 @@ def get_active_dictionary():
 
 
 def enabled_oauth_provider_ids() -> list[str]:
-    """Phase 06 returns only providers whose credentials exist. Empty until then."""
-    return []
+    """Providers whose credentials exist in the environment (see settings.OAUTH_PROVIDERS)."""
+    return list(settings.OAUTH_PROVIDERS)

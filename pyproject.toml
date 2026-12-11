@@ -5,6 +5,7 @@ description = "Vajeh Django API"
 requires-python = ">=3.15,<3.16"
 dependencies = [
     "Django>=5.2,<5.3",
+    "django-allauth[socialaccount]>=65.22.1",
     "django-environ>=0.12",
     "djangorestframework>=3.18.3",
     "drf-spectacular>=0.30.0",
@@ -12,6 +13,7 @@ dependencies = [
     "numpy>=2.5.5",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.2",
+    "requests-oauthlib>=2.0.0",
 ]
 
 [dependency-groups]

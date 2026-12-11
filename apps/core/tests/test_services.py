@@ -13,5 +13,5 @@ def test_no_active_dictionary_yet():
     assert get_active_dictionary() is None
 
 
-def test_no_oauth_providers_yet():
-    assert enabled_oauth_provider_ids() == []
+def test_oauth_providers_follow_the_configured_credentials():
+    assert enabled_oauth_provider_ids() == ["google", "microsoft"]  # config.settings.test

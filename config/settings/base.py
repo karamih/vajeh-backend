@@ -180,3 +180,84 @@ ADMIN_BULK_LIMIT = env.int("ADMIN_BULK_LIMIT", default=30)
 GUEST_COOKIE_NAME = "vajeh_guest"
 GUEST_COOKIE_MAX_AGE = 400 * 24 * 60 * 60  # 400 days: the most browsers allow
 GUEST_COOKIE_SECURE = env.bool("GUEST_COOKIE_SECURE", default=False)
+
+# --- OAuth login (django-allauth) ---
+# A provider is registered only when ALL of its credentials are in the environment. With none
+# configured the app starts normally and offers no sign-in buttons.
+OAUTH_URL_PREFIX = "accounts/"
+# Providers whose "email verified" flag is trusted to link a new sign-in method to an existing
+# account with the same email. Microsoft is left out on purpose: its email claim is not
+# guaranteed to be verified.
+OAUTH_TRUSTED_EMAIL_PROVIDERS = ("google", "apple")
+
+
+def _credential(name: str) -> str:
+    return env(name, default="").strip()
+
+
+OAUTH_PROVIDER_SETTINGS: dict = {}
+
+if _credential("GOOGLE_CLIENT_ID") and _credential("GOOGLE_CLIENT_SECRET"):
+    OAUTH_PROVIDER_SETTINGS["google"] = {
+        "APP": {
+            "client_id": _credential("GOOGLE_CLIENT_ID"),
+            "secret": _credential("GOOGLE_CLIENT_SECRET"),
+            "key": "",
+        }
+    }
+
+if _credential("MICROSOFT_CLIENT_ID") and _credential("MICROSOFT_CLIENT_SECRET"):
+    OAUTH_PROVIDER_SETTINGS["microsoft"] = {
+        "APP": {
+            "client_id": _credential("MICROSOFT_CLIENT_ID"),
+            "secret": _credential("MICROSOFT_CLIENT_SECRET"),
+            "key": "",
+        }
+    }
+
+_apple = {
+    name: _credential(name)
+    for name in ("APPLE_CLIENT_ID", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_PRIVATE_KEY")
+}
+if all(_apple.values()):
+    # allauth's Apple mapping: client_id = Services ID, secret = Key ID, key = Team ID.
+    # Verify against allauth's Apple docs once an Apple developer account exists (Q-002).
+    OAUTH_PROVIDER_SETTINGS["apple"] = {
+        "APP": {
+            "client_id": _apple["APPLE_CLIENT_ID"],
+            "secret": _apple["APPLE_KEY_ID"],
+            "key": _apple["APPLE_TEAM_ID"],
+            "settings": {"certificate_key": _apple["APPLE_PRIVATE_KEY"].replace("\\n", "\n")},
+        }
+    }
+
+OAUTH_PROVIDERS = tuple(OAUTH_PROVIDER_SETTINGS)  # registration order: google, microsoft, apple
+SOCIALACCOUNT_PROVIDERS = OAUTH_PROVIDER_SETTINGS
+
+INSTALLED_APPS += [
+    "django.contrib.sites",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    *(f"allauth.socialaccount.providers.{provider}" for provider in OAUTH_PROVIDERS),
+]
+SITE_ID = 1
+MIDDLEWARE += ["allauth.account.middleware.AccountMiddleware"]
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+
+ACCOUNT_ADAPTER = "apps.accounts.adapters.AccountAdapter"
+SOCIALACCOUNT_ADAPTER = "apps.accounts.adapters.SocialAccountAdapter"
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None  # the User model has no username
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*"]
+ACCOUNT_EMAIL_VERIFICATION = "none"  # the provider vouches for the email
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_LOGIN_ON_GET = True  # /accounts/<p>/login/ redirects straight to the provider
+SOCIALACCOUNT_STORE_TOKENS = False
+
+# allauth reads the client IP for its rate limits; behind nginx it must be told how many
+# proxies to trust (same value as the DRF throttles).
+ALLAUTH_TRUSTED_PROXY_COUNT = env.int("NUM_PROXIES", default=0)

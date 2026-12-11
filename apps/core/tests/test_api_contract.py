@@ -6,8 +6,8 @@ pytestmark = pytest.mark.django_db
 
 METHODS = {"get", "post", "put", "patch", "delete"}
 
-# Every endpoint of 04-API-SPEC that exists after Phase 05. Phase 06 adds: auth providers,
-# oauth start, logout, and players/me/stats.
+# Every endpoint of 04-API-SPEC that exists after Phase 06 step 1. Still to come in Phase 06:
+# players/me/stats.
 EXPECTED = {
     ("/api/v1/health/", "get"),
     ("/api/v1/config/", "get"),
@@ -25,6 +25,9 @@ EXPECTED = {
     ("/api/v1/game/sessions/{session_id}/give-up/", "post"),
     ("/api/v1/game/sessions/{session_id}/result/", "get"),
     ("/api/v1/analytics/events/", "post"),
+    ("/api/v1/auth/providers/", "get"),
+    ("/api/v1/auth/oauth/{provider}/start/", "get"),
+    ("/api/v1/auth/logout/", "post"),
 }
 
 
@@ -34,7 +37,9 @@ def schema(client) -> dict:
 
 def test_the_schema_has_exactly_the_documented_endpoints(client):
     paths = schema(client)["paths"]
-    actual = {(path, method) for path, item in paths.items() for method in item if method in METHODS}
+    actual = {
+        (path, method) for path, item in paths.items() for method in item if method in METHODS
+    }
     assert actual == EXPECTED
 
 
