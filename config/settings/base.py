@@ -152,6 +152,10 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": "/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "GameModeEnum": ["daily", "stage"],
+        "SessionStatusEnum": ["in_progress", "won", "gave_up", "abandoned"],
+    },
 }
 
 # --- Embeddings ---

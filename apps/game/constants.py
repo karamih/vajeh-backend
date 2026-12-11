@@ -11,3 +11,8 @@ STAR_RULES = {
 }
 
 INT32_MAX = 2_147_483_647  # PostgreSQL integer limit: ms fields are clamped to it
+
+CLOSE_GUESS_MAX_RANK = 1000  # a guess at this rank or better counts as "close" in the result
+RESULT_CLOSEST_COUNT = 5
+RESULT_NEIGHBOR_COUNT = 10
+SHARE_SQUARES_MAX = 15

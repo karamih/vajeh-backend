@@ -27,4 +27,9 @@ urlpatterns = [
         views.GiveUpView.as_view(),
         name="sessions-give-up",
     ),
+    path(
+        "game/sessions/<uuid:session_id>/result/",
+        views.ResultView.as_view(),
+        name="sessions-result",
+    ),
 ]

@@ -133,3 +133,12 @@ def index_ref_count(word_id: int) -> int:
     """Entries in the target's index (the dictionary size), or 0 when it has none yet."""
     count = TargetIndex.objects.filter(word_id=word_id).values_list("ref_count", flat=True).first()
     return count or 0
+
+
+def neighbors_or_empty(word_id: int, count: int) -> list[str]:
+    """The nearest words of a target, or [] when its index is unusable (the caller still
+    has an answer to show)."""
+    try:
+        return neighbor_words(get_loaded_index(word_id), count)
+    except IndexStale:
+        return []

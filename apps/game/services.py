@@ -28,7 +28,7 @@ from apps.players.models import Player
 from apps.puzzles.services import get_today_daily, playable_stages
 from apps.ranking.exceptions import MissingEmbedding
 from apps.ranking.hints import pick_hint
-from apps.ranking.service import get_loaded_index, neighbor_words, proximity, rank_guess
+from apps.ranking.service import get_loaded_index, neighbors_or_empty, proximity, rank_guess
 from apps.words.models import Word
 from apps.words.normalization import is_valid_word_format, normalize_word
 from apps.words.services import UnknownWord, get_or_embed_word
@@ -57,7 +57,7 @@ def client_info(request) -> ClientInfo:
 def get_owned_session(player: Player, session_id) -> GameSession:
     """The player's session, or ResourceNotFound (never reveals other players' sessions)."""
     session = (
-        GameSession.objects.select_related("stage", "word")
+        GameSession.objects.select_related("stage", "daily", "word")
         .filter(pk=session_id, player=player)
         .first()
     )
@@ -426,15 +426,8 @@ def give_up(player: Player, session_id) -> GiveUpOutcome:
     return GiveUpOutcome(
         session=session,
         target_word=target,
-        neighbors=_neighbors_or_empty(session.word_id, GIVE_UP_NEIGHBORS),
+        neighbors=neighbors_or_empty(session.word_id, GIVE_UP_NEIGHBORS),
     )
-
-
-def _neighbors_or_empty(word_id: int, count: int) -> list[str]:
-    try:
-        return neighbor_words(get_loaded_index(word_id), count)
-    except IndexStale:
-        return []
 
 
 def finish_session(session: GameSession, status: str) -> CompletionRewards:

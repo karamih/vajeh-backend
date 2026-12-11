@@ -66,3 +66,19 @@ def add_daily(world: World, day: date, k: int = 10) -> DailyChallenge:
     challenge = make_playable_daily(day, word=word)
     build_target_index(word)
     return challenge
+
+
+def json_strings(value) -> set[str]:
+    """Every key and string value of a JSON payload, as a set of whole strings (so a target
+    word is never 'found' inside another word or key)."""
+    found: set[str] = set()
+    if isinstance(value, str):
+        found.add(value)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            found.add(key)
+            found |= json_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            found |= json_strings(item)
+    return found

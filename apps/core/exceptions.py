@@ -47,6 +47,12 @@ class SessionFinished(DomainError):
     message = "This game is already finished"
 
 
+class SessionNotFinished(DomainError):
+    code = "session_not_finished"
+    http_status = 409
+    message = "This game is not finished yet"
+
+
 class DailyUnavailable(DomainError):
     code = "daily_unavailable"
     http_status = 404

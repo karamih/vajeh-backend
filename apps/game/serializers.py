@@ -116,10 +116,78 @@ class SessionSummarySerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=["in_progress", "won", "gave_up", "abandoned"])
 
 
+# --- result -----------------------------------------------------------------------
+
+
+class ResultStatsSerializer(serializers.Serializer):
+    guess_count = serializers.IntegerField()
+    hint_count = serializers.IntegerField()
+    invalid_count = serializers.IntegerField()
+    duration_ms = serializers.IntegerField()
+    active_ms = serializers.IntegerField(allow_null=True)
+    close_guesses = serializers.IntegerField()
+    far_guesses = serializers.IntegerField()
+    best_rank_timeline = serializers.ListField(child=serializers.IntegerField())
+
+
+class ClosestGuessSerializer(serializers.Serializer):
+    word = serializers.CharField()
+    rank = serializers.IntegerField()
+
+
+class StreakSerializer(serializers.Serializer):
+    current = serializers.IntegerField()
+    best = serializers.IntegerField()
+
+
+class BadgeAwardSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+    icon_key = serializers.CharField()
+
+
+class GlobalComparisonSerializer(serializers.Serializer):
+    avg_guesses = serializers.FloatField(allow_null=True)
+    avg_duration_ms = serializers.IntegerField(allow_null=True)
+    percentile_guesses = serializers.IntegerField(allow_null=True)
+
+
+class NextStepSerializer(serializers.Serializer):
+    type = serializers.ChoiceField(choices=["stage", "daily"])
+    stage_number = serializers.IntegerField(allow_null=True)
+    requires_login = serializers.BooleanField()
+
+
+class ResultBaseSerializer(serializers.Serializer):
+    status = serializers.CharField()  # "won" or "gave_up"
+    target_word = serializers.CharField()
+    mode = serializers.ChoiceField(choices=["daily", "stage"])
+    stage_number = serializers.IntegerField(allow_null=True)
+    stats = ResultStatsSerializer()
+    closest = ClosestGuessSerializer(many=True)
+    neighbors = serializers.ListField(child=serializers.CharField())
+    stars = serializers.IntegerField(allow_null=True)
+    xp_awarded = serializers.IntegerField()
+    # {"from": 2, "to": 3} after a level-up, otherwise null
+    level_up = serializers.DictField(child=serializers.IntegerField(), allow_null=True)
+    streak = StreakSerializer()
+    new_badges = BadgeAwardSerializer(many=True)
+    next = NextStepSerializer(allow_null=True)
+    share_text = serializers.CharField(allow_null=True)
+
+
+# "global" is a Python keyword, so that one field cannot be written as a class attribute.
+ResultSerializer = type(
+    "ResultSerializer", (ResultBaseSerializer,), {"global": GlobalComparisonSerializer()}
+)
+
+
 class GuessResponseSerializer(serializers.Serializer):
     guess = GuessResultSerializer()
     already_guessed = serializers.BooleanField()
     session = SessionSummarySerializer()
+    # Only when this guess won the game: identical to GET .../result/
+    result = ResultSerializer(required=False)
 
 
 class HintResponseSerializer(serializers.Serializer):

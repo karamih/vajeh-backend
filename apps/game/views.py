@@ -4,14 +4,17 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics
 from rest_framework.response import Response
 
+from apps.game.models import GameSession
 from apps.game.pagination import StagePagination
 from apps.game.progress import daily_session_summary, stage_list_items, stage_progress
+from apps.game.result import build_result
 from apps.game.serializers import (
     DailyTodaySerializer,
     GiveUpResponseSerializer,
     GuessRequestSerializer,
     GuessResponseSerializer,
     HintResponseSerializer,
+    ResultSerializer,
     SessionStartSerializer,
     SessionStateSerializer,
     StageListItemSerializer,
@@ -25,12 +28,8 @@ from apps.game.services import (
     submit_guess,
     use_hint,
 )
-from apps.game.state import (
-    give_up_response,
-    guess_response,
-    hint_response,
-    session_state,
-)
+from apps.game.state import give_up_response, guess_response, hint_response, session_state
+from apps.game.throttles import GuessThrottle, HintThrottle
 from apps.players.api import PlayerAPIView
 from apps.players.authentication import PlayerAuthentication
 from apps.players.permissions import HasPlayer
@@ -115,6 +114,8 @@ class SessionDetailView(PlayerAPIView):
 
 
 class GuessCreateView(PlayerAPIView):
+    throttle_classes = [GuessThrottle]
+
     @extend_schema(
         operation_id="game_sessions_guess",
         request=GuessRequestSerializer,
@@ -125,10 +126,15 @@ class GuessCreateView(PlayerAPIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         outcome = submit_guess(request.player, session_id, data["word"], data.get("client_ms"))
-        return Response(GuessResponseSerializer(guess_response(outcome)).data)
+        body = guess_response(outcome)
+        if outcome.session.status == GameSession.Status.WON:
+            body["result"] = build_result(outcome.session, request.player)
+        return Response(GuessResponseSerializer(body).data)
 
 
 class HintView(PlayerAPIView):
+    throttle_classes = [HintThrottle]
+
     @extend_schema(
         operation_id="game_sessions_hint", request=None, responses={200: HintResponseSerializer}
     )
@@ -146,3 +152,10 @@ class GiveUpView(PlayerAPIView):
     def post(self, request, session_id):
         outcome = give_up(request.player, session_id)
         return Response(GiveUpResponseSerializer(give_up_response(outcome)).data)
+
+
+class ResultView(PlayerAPIView):
+    @extend_schema(operation_id="game_sessions_result", responses={200: ResultSerializer})
+    def get(self, request, session_id):
+        session = get_owned_session(request.player, session_id)
+        return Response(ResultSerializer(build_result(session, request.player)).data)
