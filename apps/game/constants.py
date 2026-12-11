@@ -9,3 +9,5 @@ STAR_RULES = {
     "three": {"max_guesses": STAR_THREE_MAX_GUESSES, "max_hints": STAR_THREE_MAX_HINTS},
     "two": {"max_guesses": STAR_TWO_MAX_GUESSES, "max_hints": STAR_TWO_MAX_HINTS},
 }
+
+INT32_MAX = 2_147_483_647  # PostgreSQL integer limit: ms fields are clamped to it

@@ -7,6 +7,7 @@ from apps.game.access import (
     STATE_LOCKED,
     STATE_UNLOCKED,
 )
+from apps.game.constants import INT32_MAX
 from apps.game.models import GameSession
 
 
@@ -89,3 +90,44 @@ class SessionStateSerializer(serializers.Serializer):
     guesses = SessionGuessSerializer(many=True)
     # Present only once the session was won or given up. Not allow_null: absent otherwise.
     target_word = serializers.CharField(required=False)
+
+
+class GuessRequestSerializer(serializers.Serializer):
+    word = serializers.CharField(max_length=100)  # blank or missing is a 400, never logged
+    client_ms = serializers.IntegerField(
+        min_value=0, max_value=INT32_MAX, required=False, allow_null=True
+    )
+
+
+class GuessResultSerializer(serializers.Serializer):
+    word = serializers.CharField()
+    rank = serializers.IntegerField()
+    proximity = serializers.FloatField()
+    source = serializers.ChoiceField(choices=["guess", "hint"])
+    index = serializers.IntegerField()
+    is_win = serializers.BooleanField()
+    is_new_best = serializers.BooleanField()
+
+
+class SessionSummarySerializer(serializers.Serializer):
+    guess_count = serializers.IntegerField()
+    hint_count = serializers.IntegerField()
+    best_rank = serializers.IntegerField(allow_null=True)
+    status = serializers.ChoiceField(choices=["in_progress", "won", "gave_up", "abandoned"])
+
+
+class GuessResponseSerializer(serializers.Serializer):
+    guess = GuessResultSerializer()
+    already_guessed = serializers.BooleanField()
+    session = SessionSummarySerializer()
+
+
+class HintResponseSerializer(serializers.Serializer):
+    guess = GuessResultSerializer()
+    session = SessionSummarySerializer()
+
+
+class GiveUpResponseSerializer(serializers.Serializer):
+    target_word = serializers.CharField()
+    neighbors = serializers.ListField(child=serializers.CharField())
+    session = SessionSummarySerializer()

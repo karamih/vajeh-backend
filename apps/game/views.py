@@ -8,13 +8,29 @@ from apps.game.pagination import StagePagination
 from apps.game.progress import daily_session_summary, stage_list_items, stage_progress
 from apps.game.serializers import (
     DailyTodaySerializer,
+    GiveUpResponseSerializer,
+    GuessRequestSerializer,
+    GuessResponseSerializer,
+    HintResponseSerializer,
     SessionStartSerializer,
     SessionStateSerializer,
     StageListItemSerializer,
     StageProgressSerializer,
 )
-from apps.game.services import client_info, get_owned_session, start_or_resume_session
-from apps.game.state import session_state
+from apps.game.services import (
+    client_info,
+    get_owned_session,
+    give_up,
+    start_or_resume_session,
+    submit_guess,
+    use_hint,
+)
+from apps.game.state import (
+    give_up_response,
+    guess_response,
+    hint_response,
+    session_state,
+)
 from apps.players.api import PlayerAPIView
 from apps.players.authentication import PlayerAuthentication
 from apps.players.permissions import HasPlayer
@@ -96,3 +112,37 @@ class SessionDetailView(PlayerAPIView):
     def get(self, request, session_id):
         session = get_owned_session(request.player, session_id)
         return Response(SessionStateSerializer(session_state(session)).data)
+
+
+class GuessCreateView(PlayerAPIView):
+    @extend_schema(
+        operation_id="game_sessions_guess",
+        request=GuessRequestSerializer,
+        responses={200: GuessResponseSerializer},
+    )
+    def post(self, request, session_id):
+        serializer = GuessRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        outcome = submit_guess(request.player, session_id, data["word"], data.get("client_ms"))
+        return Response(GuessResponseSerializer(guess_response(outcome)).data)
+
+
+class HintView(PlayerAPIView):
+    @extend_schema(
+        operation_id="game_sessions_hint", request=None, responses={200: HintResponseSerializer}
+    )
+    def post(self, request, session_id):
+        outcome = use_hint(request.player, session_id)
+        return Response(HintResponseSerializer(hint_response(outcome)).data)
+
+
+class GiveUpView(PlayerAPIView):
+    @extend_schema(
+        operation_id="game_sessions_give_up",
+        request=None,
+        responses={200: GiveUpResponseSerializer},
+    )
+    def post(self, request, session_id):
+        outcome = give_up(request.player, session_id)
+        return Response(GiveUpResponseSerializer(give_up_response(outcome)).data)

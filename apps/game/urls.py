@@ -12,4 +12,19 @@ urlpatterns = [
         views.SessionDetailView.as_view(),
         name="sessions-detail",
     ),
+    path(
+        "game/sessions/<uuid:session_id>/guesses/",
+        views.GuessCreateView.as_view(),
+        name="sessions-guesses",
+    ),
+    path(
+        "game/sessions/<uuid:session_id>/hint/",
+        views.HintView.as_view(),
+        name="sessions-hint",
+    ),
+    path(
+        "game/sessions/<uuid:session_id>/give-up/",
+        views.GiveUpView.as_view(),
+        name="sessions-give-up",
+    ),
 ]

@@ -38,3 +38,16 @@ def displayed_streak(player, today: date) -> int:
     if last is None or last < today - timedelta(days=1):
         return 0
     return player.current_streak
+
+
+@dataclass(frozen=True)
+class CompletionRewards:
+    """What finishing a session earned. Phase 06 extends this (level-up, streak, badges)."""
+
+    xp_awarded: int = 0
+    is_first_win: bool = False
+
+
+def award_completion(session) -> CompletionRewards:
+    """Rewards for a won session. Phase 05 stub: awards nothing; Phase 06 implements it."""
+    return CompletionRewards()

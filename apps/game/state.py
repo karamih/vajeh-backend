@@ -34,3 +34,46 @@ def session_state(session: GameSession) -> dict:
     if session.status in REVEALS_TARGET:
         body["target_word"] = session.word.text
     return body
+
+
+def guess_data(guess, *, is_new_best: bool | None = None) -> dict:
+    """One guess as the client sees it (similarity is internal and never included)."""
+    return {
+        "word": guess.word.text,
+        "rank": guess.rank,
+        "proximity": guess.proximity,
+        "source": guess.source,
+        "index": guess.index_in_session,
+        "is_win": guess.is_win,
+        "is_new_best": guess.is_new_best if is_new_best is None else is_new_best,
+    }
+
+
+def session_summary(session) -> dict:
+    return {
+        "guess_count": session.guess_count,
+        "hint_count": session.hint_count,
+        "best_rank": session.best_rank,
+        "status": session.status,
+    }
+
+
+def guess_response(outcome) -> dict:
+    # A repeated word returns the stored row, but is never reported as a new best again.
+    return {
+        "guess": guess_data(outcome.guess, is_new_best=False if outcome.already_guessed else None),
+        "already_guessed": outcome.already_guessed,
+        "session": session_summary(outcome.session),
+    }
+
+
+def hint_response(outcome) -> dict:
+    return {"guess": guess_data(outcome.guess), "session": session_summary(outcome.session)}
+
+
+def give_up_response(outcome) -> dict:
+    return {
+        "target_word": outcome.target_word,
+        "neighbors": outcome.neighbors,
+        "session": session_summary(outcome.session),
+    }
